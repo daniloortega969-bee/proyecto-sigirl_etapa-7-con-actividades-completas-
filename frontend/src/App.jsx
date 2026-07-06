@@ -39,7 +39,8 @@ import ProgramacionLaboratorios from './pages/ProgramacionLaboratorios';
 // Páginas antiguas (mantener compatibilidad)
 import Dashboard from './pages/Dashboard';
 import Inventario from './pages/Inventario';
-// import Pedidos from './pages/pedidos';  // ← ELIMINADO
+import Proveedores from './pages/Proveedores';
+import Pedidos from './pages/pedidos';
 
 function App() {
   return (
@@ -141,6 +142,22 @@ function App() {
           {/* Rutas antiguas (compatibilidad) */}
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/inventario" element={<ProtectedRoute><Inventario /></ProtectedRoute>} />
+          <Route
+          path="/proveedores"
+          element={
+            <ProtectedRouteByRole requiredRoles={['admin', 'jefe']}>
+              <Proveedores />
+            </ProtectedRouteByRole>
+          }
+        />
+       <Route
+        path="/pedidos"
+        element={
+          <ProtectedRouteByRole requiredRoles={['admin', 'jefe']}>
+            <Pedidos />
+          </ProtectedRouteByRole>
+        }
+      />
           {/* <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} /> */}  {/* ← COMENTADO */}
           <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
           <Route path="/usuarios" element={
@@ -165,16 +182,18 @@ function App() {
           {/* Redirección por defecto */}
           <Route path="/" element={<Navigate to="/login" replace />} />
         </Routes>
-        <ToastContainer 
-          position="top-right" 
-          autoClose={3500} 
-          hideProgressBar={false} 
-          newestOnTop 
-          closeOnClick 
-          pauseOnFocusLoss 
-          draggable 
-          pauseOnHover 
-        />
+        <ToastContainer
+        position="top-right"
+        autoClose={3500}
+        hideProgressBar={false}
+        newestOnTop={true}
+        closeOnClick={true}
+        pauseOnFocusLoss
+        pauseOnHover
+        draggable
+        draggablePercent={60}
+        theme="light"
+      />
       </UserProvider>
     </Router>
   );

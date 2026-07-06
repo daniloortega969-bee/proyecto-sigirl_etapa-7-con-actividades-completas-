@@ -6,11 +6,11 @@ from django.dispatch import receiver
 from .models import ProgramacionLaboratorio, Ambiente, FranjaHoraria
 # === RF-034: Historial de pedidos ===
 from .models import Competencia, PedidoHistorial, PDFDocumento, Asistencia, ListadoDiario, Programa, ProgramacionLaboratorio
-from .serializers import CompetenciaSerializer, FranjaHorariaSerializer, PedidoHistorialSerializer, PDFDocumentoSerializer, AsistenciaSerializer, ListadoDiarioSerializer, ProgramaSerializer, ProgramacionLaboratorioSerializer,AmbienteSerializer,FranjaHorariaSerializer,ProgramacionLaboratorioSerializer
+from .serializers import CompetenciaSerializer, FranjaHorariaSerializer, PedidoHistorialSerializer, PDFDocumentoSerializer, AsistenciaSerializer, ListadoDiarioSerializer, ProgramaSerializer, ProgramacionLaboratorioSerializer,AmbienteSerializer,FranjaHorariaSerializer,ProgramacionLaboratorioSerializer, ProveedorSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from .permissions import IsAdminOrJefe, IsAdminOrReadOnly, IsStaffOrSuperuser, IsInventoryManagerOrReadOnly
 from .permissions import IsAdminOrJefe, IsAdminOrReadOnly, IsStaffOrSuperuser, IsInventoryManagerOrReadOnly
-
+from rest_framework import serializers
 
 
 class PedidoHistorialViewSet(viewsets.ModelViewSet):
@@ -533,6 +533,23 @@ class MovimientoViewSet(viewsets.ModelViewSet):
     queryset = Movimiento.objects.all()
     serializer_class = MovimientoSerializer
     permission_classes = [IsAuthenticated]
+    
+    def perform_create(self, serializer):
+        movimiento = serializer.save()
+
+        producto = movimiento.producto
+
+        if movimiento.tipo == "entrada":
+            producto.cantidad += movimiento.cantidad
+
+        elif movimiento.tipo == "salida":
+            if producto.cantidad < movimiento.cantidad:
+                raise serializers.ValidationError(
+                    {"cantidad": "No hay suficiente stock."}
+                )
+            producto.cantidad -= movimiento.cantidad
+
+        producto.save()
 
 
 # =====================
@@ -1944,43 +1961,24 @@ class MantenimientoEquipoViewSet(viewsets.ModelViewSet):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdminOrJefe])
 def reporte_equipos(request):
-    """Reporte de equipos con su información básica"""
-    equipos = Producto.objects.filter(tipo='equipo')
-    
+    equipos = Producto.objects.filter(tipo='equipo').prefetch_related('mantenimientos')
+
     data = []
     for e in equipos:
+        ultimo = e.mantenimientos.order_by('-fecha').first()
+
         data.append({
             'id': e.id,
             'nombre': e.nombre,
             'tipo': e.tipo,
             'cantidad': e.cantidad,
             'ubicacion': e.ubicacion,
-            'ultimo_mantenimiento': e.mantenimientos.first().fecha if e.mantenimientos.first() else None,
+            'ultimo_mantenimiento': ultimo.fecha if ultimo else None,
             'total_mantenimientos': e.mantenimientos.count(),
         })
-    
+
     return Response(data)
 
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminOrJefe])
-def reporte_equipos(request):
-    """Reporte de equipos con su información básica"""
-    equipos = Producto.objects.filter(tipo='equipo')
-    
-    data = []
-    for e in equipos:
-        data.append({
-            'id': e.id,
-            'nombre': e.nombre,
-            'tipo': e.tipo,
-            'cantidad': e.cantidad,
-            'ubicacion': e.ubicacion,
-            'ultimo_mantenimiento': e.mantenimientos.first().fecha if e.mantenimientos.first() else None,
-            'total_mantenimientos': e.mantenimientos.count(),
-        })
-    
-    return Response(data)
 # ViewSets
 class AmbienteViewSet(viewsets.ModelViewSet):
     queryset = Ambiente.objects.all() # type: ignore
@@ -2132,4 +2130,10 @@ def programacion_semanal(request):
         })
     
     return Response(resultado)
-            
+
+class ProveedorViewSet(viewsets.ModelViewSet):
+    queryset = Proveedor.objects.all().order_by('nombre')
+    serializer_class = ProveedorSerializer
+    permission_classes = [IsAuthenticated, IsAdminOrJefe]            
+
+    

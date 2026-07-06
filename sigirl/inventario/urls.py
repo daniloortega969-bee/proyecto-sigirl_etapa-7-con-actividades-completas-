@@ -13,6 +13,7 @@ from .views import (
     PublicTokenRefreshView,
     PracticaViewSet,
     ProductoViewSet,
+    ProveedorViewSet,
     CategoriaViewSet,
     MovimientoViewSet,
     PedidoViewSet,
@@ -53,6 +54,7 @@ router.register(r'formularios-campos', CampoFormularioViewSet)
 router.register(r'formularios-respuesta', FormularioRespuestaViewSet)
 router.register(r'practicas', PracticaViewSet)
 router.register(r'productos', ProductoViewSet)
+router.register(r'proveedores', ProveedorViewSet)
 router.register(r'categorias', CategoriaViewSet)
 router.register(r'movimientos', MovimientoViewSet)
 router.register(r'pedidos', PedidoViewSet)

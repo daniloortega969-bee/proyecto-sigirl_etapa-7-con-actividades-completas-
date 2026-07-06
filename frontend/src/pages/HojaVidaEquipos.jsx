@@ -3,6 +3,7 @@ import Layout from '../components/Layout';
 import { motion } from 'framer-motion';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { getReporteEquipos } from '../services/api';
 
 const HojaVidaEquipos = () => {
   const [equipos, setEquipos] = useState([]);
@@ -26,24 +27,11 @@ const HojaVidaEquipos = () => {
 
   const cargarEquipos = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      if (!token) {
-        toast.error('❌ No hay sesión activa');
-        setLoading(false);
-        return;
-      }
-      
-      const response = await fetch('http://127.0.0.1:8000/api/reporte-equipos/', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Equipos cargados:', data);
-        setEquipos(data);
-      } else {
-        toast.error('❌ Error al cargar los equipos');
-      }
+
+      const { data } = await getReporteEquipos();
+setEquipos(data);
+            
+               
     } catch (err) {
       console.error('Error cargando equipos:', err);
       toast.error('❌ Error al cargar los equipos');

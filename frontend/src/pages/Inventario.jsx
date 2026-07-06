@@ -6,7 +6,15 @@ import { Search, ChevronDown, Plus, Edit2, Trash2, Download, Eye, Package, Alert
 import Layout from '../components/Layout';
 import { UserContext } from '../context/UserContext';
 import { exportToExcel } from '../utils/reportExport';
-import { getProductos, createProducto, updateProducto, deleteProducto, getMovimientos, createMovimiento } from '../services/api';
+import {
+  getProductos,
+  createProducto,
+  updateProducto,
+  deleteProducto,
+  getMovimientos,
+  createMovimiento,
+  getProveedores
+} from '../services/api';
 
 const inputCls = 'w-full bg-stone-50 border border-stone-200 rounded-md px-3 py-2.5 text-sm font-mono text-stone-700 placeholder-stone-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 transition-colors';
 const selectCls = `${inputCls} appearance-none cursor-pointer`;
@@ -77,13 +85,23 @@ const Inventario = () => {
   })();
 
   const [productos, setProductos] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('todos');
   const [filterCategory, setFilterCategory] = useState('todas');
   const [showModal, setShowModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [formProducto, setFormProducto] = useState({ nombre: '', categoria: 'Solventes', unidad: '', ubicacion: '', cantidad: '', umbral_minimo: '', tipo: 'reactivo' });
+ const [formProducto, setFormProducto] = useState({
+  nombre: '',
+  categoria: 'Solventes',
+  proveedor: '',
+  unidad: '',
+  ubicacion: '',
+  cantidad: '',
+  umbral_minimo: '',
+  tipo: 'reactivo'
+});
   const [productoDetalle, setProductoDetalle] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null); // { id, nombre, motivo }
   const [movimientosModal, setMovimientosModal] = useState(null); // producto seleccionado
@@ -91,23 +109,49 @@ const Inventario = () => {
   const [loadingMovs, setLoadingMovs]           = useState(false);
   const [formMov, setFormMov]                   = useState({ tipo: 'entrada', cantidad: '', observacion: '' });
 
-  useEffect(() => {
-    getProductos()
-      .then((res) => setProductos(res.data.results ?? res.data ?? []))
-      .catch(() => toast.error('Error al cargar el inventario'))
-      .finally(() => setLoading(false));
-  }, []);
+ useEffect(() => {
+  getProductos()
+    .then((res) => setProductos(res.data.results ?? res.data ?? []))
+    .catch(() => toast.error("Error al cargar el inventario"))
+    .finally(() => setLoading(false));
 
-  const normalizedProducts = useMemo(() => productos.map((p, i) => ({
+  getProveedores()
+    .then((res) => setProveedores(res.data.results ?? res.data ?? []))
+    .catch(() => toast.error("Error al cargar los proveedores"));
+}, []);
+
+  const normalizedProducts = useMemo(() =>
+  productos.map((p, i) => ({
+    ...p,
+
     id: Number(p.id ?? i + 1),
-    nombre: p.nombre || 'Sin nombre',
-    categoria: typeof p.categoria === 'string' ? p.categoria : p.categoria?.nombre || p.categoria_nombre || 'General',
+    nombre: p.nombre || "Sin nombre",
+
+    categoria:
+      typeof p.categoria === "string"
+        ? p.categoria
+        : p.categoria?.nombre || p.categoria_nombre || "General",
+
     cantidad: Number(p.cantidad ?? 0),
-    unidad: p.unidad || '',
-    umbral_minimo: Number(p.umbral_minimo ?? p.minimo ?? 0),
-    ubicacion: p.ubicacion || 'Sin ubicacion',
-    estado: p.estado || (Number(p.cantidad ?? 0) <= 0 ? 'agotado' : Number(p.cantidad ?? 0) <= Number(p.umbral_minimo ?? p.minimo ?? 0) ? 'bajo_stock' : 'ok'),
-  })), [productos]);
+    unidad: p.unidad || "",
+
+    umbral_minimo: Number(
+      p.umbral_minimo ?? p.minimo ?? 0
+    ),
+
+    ubicacion: p.ubicacion || "Sin ubicación",
+
+    estado:
+      p.estado ||
+      (Number(p.cantidad ?? 0) <= 0
+        ? "agotado"
+        : Number(p.cantidad ?? 0) <=
+          Number(p.umbral_minimo ?? p.minimo ?? 0)
+        ? "bajo_stock"
+        : "ok"),
+  })),
+  [productos]
+);
 
   const categories = useMemo(() => ['todas', ...new Set(normalizedProducts.map((p) => p.categoria).filter(Boolean))], [normalizedProducts]);
 
@@ -125,13 +169,25 @@ const Inventario = () => {
   const handleGuardarProducto = async () => {
     if (!canManage) { toast.error('Solo consulta permitida.'); return; }
     if (!formProducto.nombre || !formProducto.cantidad || !formProducto.umbral_minimo || !formProducto.ubicacion) { toast.error('Completa todos los campos'); return; }
-    const payload = {
+    const categorias = {
+    "Solventes": 1,
+    "Reactivos": 2,
+    "Materiales": 3,
+    "Equipos": 4,
+    "Ácidos": 5,
+    "Bases": 6,
+    "EPP": 7,
+    "Vidrio": 8,
+};
+
+      const payload = {
       nombre: formProducto.nombre,
-      categoria_texto: formProducto.categoria,
+      categoria_id: categorias[formProducto.categoria],
+      proveedor: formProducto.proveedor || null,
       unidad: formProducto.unidad,
       ubicacion: formProducto.ubicacion,
       cantidad: parseInt(formProducto.cantidad, 10),
-      umbral_minimo: parseInt(formProducto.umbral_minimo, 10),
+      minimo: parseInt(formProducto.umbral_minimo, 10),
       tipo: formProducto.tipo || 'reactivo'
     };
     try {
@@ -314,7 +370,29 @@ const Inventario = () => {
                         <button onClick={() => setProductoDetalle(p)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Ver detalle"><Eye className="w-3.5 h-3.5" /></button>
                         {canManage && (<>
                           <button onClick={() => handleOpenMovimientos(p)} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="Registrar movimiento"><ArrowUpDown className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => { setSelectedProduct(p); setFormProducto({ nombre: p.nombre, categoria: p.categoria, ubicacion: p.ubicacion, cantidad: String(p.cantidad), umbral_minimo: String(p.umbral_minimo), tipo: p.tipo || 'reactivo' }); setShowModal(true); }} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded transition-colors" title="Editar"><Edit2 className="w-3.5 h-3.5" /></button>
+
+
+                         <button
+                            onClick={() => {
+                              console.log(p);
+
+                              setSelectedProduct(p);
+
+                              setFormProducto({
+                                nombre: p.nombre,
+                                categoria: p.categoria,
+                                proveedor: p.proveedor || "",
+                                ubicacion: p.ubicacion,
+                                cantidad: String(p.cantidad),
+                                umbral_minimo: String(p.umbral_minimo),
+                                tipo: p.tipo || "reactivo"
+                              });
+
+                              setShowModal(true);
+                            }}
+                          
+                          
+                          className="p-1.5 text-amber-600 hover:bg-amber-50 rounded transition-colors" title="Editar"><Edit2 className="w-3.5 h-3.5" /></button>
                           <button onClick={() => handleEliminarProducto(p.id)} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded transition-colors" title="Eliminar"><Trash2 className="w-3.5 h-3.5" /></button>
                         </>)}
                       </div>
@@ -356,6 +434,30 @@ const Inventario = () => {
                   {['Solventes','Ácidos','Bases','EPP','Vidrio','Materiales'].map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+              <div>
+              <label className="block text-[9px] font-mono font-bold text-stone-500 uppercase tracking-wider mb-1.5">
+                Proveedor
+              </label>
+
+              <select
+                value={formProducto.proveedor}
+                onChange={(e) =>
+                  setFormProducto({
+                    ...formProducto,
+                    proveedor: e.target.value,
+                  })
+                }
+                className={selectCls}
+              >
+                <option value="">Seleccione...</option>
+
+                {proveedores.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
               <div>
                 <label className="block text-[9px] font-mono font-bold text-stone-500 uppercase tracking-wider mb-1.5">Ubicación</label>
                 <input type="text" value={formProducto.ubicacion} onChange={(e) => setFormProducto({...formProducto, ubicacion: e.target.value})} className={inputCls} placeholder="Ej. Almacén A" />

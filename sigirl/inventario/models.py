@@ -51,7 +51,20 @@ class Categoria(models.Model):
 
     def __str__(self):
         return self.nombre
+class Proveedor(models.Model):
+    nombre = models.CharField(max_length=150)
+    nit = models.CharField(max_length=30, unique=True)
+    contacto = models.CharField(max_length=100, blank=True)
+    telefono = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
+    direccion = models.CharField(max_length=200, blank=True)
+    activo = models.BooleanField(default=True)
 
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
 
 # 🧪 Producto (reactivo, insumo o equipo)
 class Producto(models.Model):
@@ -62,6 +75,13 @@ class Producto(models.Model):
     ]
 
     nombre = models.CharField(max_length=150)
+    proveedor = models.ForeignKey(
+    Proveedor,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name="productos"
+)
     tipo = models.CharField(max_length=20, choices=TIPOS)
     categoria = models.ForeignKey(Categoria, on_delete=models.CASCADE)
     cantidad = models.IntegerField()

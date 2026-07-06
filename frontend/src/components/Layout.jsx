@@ -113,7 +113,16 @@ const navItems = [
   // 2. INVENTARIO
   // ============================================================
   { path: '/inventario', label: 'Inventario', icon: <Package className="w-4 h-4" />, roles: ['admin', 'jefe', 'usuario'] },
+  
+  { path: '/proveedores', label: 'Proveedores', icon: <Users className="w-4 h-4" />, roles: ['admin', 'jefe'] },
 
+
+  {
+  path: '/pedidos',
+  label: 'Pedidos',
+  icon: <ClipboardList className="w-4 h-4" />,
+  roles: ['admin', 'jefe']
+},
   // ============================================================
   // 3. PRÁCTICAS Y SOLICITUDES
   // ============================================================

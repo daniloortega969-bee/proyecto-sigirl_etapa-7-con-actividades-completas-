@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from .models import *
+from .models import Proveedor
 
 # ============================================================
 # SERIALIZERS EXISTENTES
@@ -57,11 +58,24 @@ class CategoriaSerializer(serializers.ModelSerializer):
 
 class ProductoSerializer(serializers.ModelSerializer):
     categoria = CategoriaSerializer(read_only=True)
-    categoria_id = serializers.PrimaryKeyRelatedField(queryset=Categoria.objects.all(), source='categoria', write_only=True, required=False)
+    categoria_id = serializers.PrimaryKeyRelatedField(
+        queryset=Categoria.objects.all(),
+        source='categoria',
+        write_only=True,
+        required=False
+    )
+
+    proveedor_nombre = serializers.CharField(
+        source='proveedor.nombre',
+        read_only=True
+    )
+
     class Meta:
         model = Producto
         fields = '__all__'
-        extra_kwargs = {'es_sensible': {'required': False}}
+        extra_kwargs = {
+            'es_sensible': {'required': False}
+        }
 
 
 class PracticaReactivoSerializer(serializers.ModelSerializer):
@@ -376,3 +390,8 @@ class ProgramacionLaboratorioSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProgramacionLaboratorio
         fields = '__all__'
+
+class ProveedorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Proveedor
+        fields = '__all__'        

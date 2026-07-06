@@ -7,21 +7,17 @@ const api = axios.create({
 
 // Interceptor de salida: agrega automáticamente el token a cada solicitud privada.
 api.interceptors.request.use((config) => {
-  // Intentar obtener token de diferentes nombres posibles
-  const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-  const requestUrl = config.url || "";
-  
-  const isPublicRoute = [
-    "token/", "register/", "verify-email/", "auth/resend-verification/", 
-    "auth/user/", "instructores/", "reactivos/", "equipos/", "unidades-medida/",
-    "token/refresh/"
-  ].some((route) => requestUrl.includes(route));
+  console.log("➡️", config.url);
 
-  if (token && !isPublicRoute) {
+  const token =
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token");
+
+  if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-    console.log(`🔐 Token añadido a ${requestUrl}`);
-  } else if (!token && !isPublicRoute) {
-    console.warn(`⚠️ Sin token para: ${requestUrl}`);
+    console.log("🔐 Token añadido a:", config.url);
+  } else {
+    console.warn("⚠️ No hay token");
   }
 
   return config;
@@ -98,6 +94,12 @@ export const updateProducto = (id, data) => api.patch(`productos/${id}/`, data);
 export const deleteProducto = (id)       => api.delete(`productos/${id}/`);
 export const getProductoById = (id) => api.get(`productos/${id}/`);
 
+// ── Proveedores ─────────────────────────────────────────────
+export const getProveedores = () => api.get("proveedores/");
+export const createProveedor = (data) => api.post("proveedores/", data);
+export const updateProveedor = (id, data) => api.patch(`proveedores/${id}/`, data);
+export const deleteProveedor = (id) => api.delete(`proveedores/${id}/`);
+
 // ── Pedidos ────────────────────────────────────────────────
 export const getPedidos   = ()         => api.get('pedidos/');
 export const createPedido = (data)     => api.post('pedidos/', data);
@@ -152,10 +154,22 @@ export const rechazarPractica = (id, data) => api.post(`practicas/${id}/rechazar
 export const descargarExcelPracticas = () => api.get('practicas/excel/', { responseType: 'blob' });
 
 // ── Equipos ────────────────────────────────────────────────
-export const getEquipos = () => api.get('equipos/');
-export const createEquipo = (data) => api.post('equipos/', data);
-export const updateEquipo = (id, data) => api.patch(`equipos/${id}/`, data);
-export const deleteEquipo = (id) => api.delete(`equipos/${id}/`);
+export const getEquipos = () =>
+  api.get('productos/').then(res => ({
+    ...res,
+    data: (res.data.results ?? res.data).filter(p => p.tipo === 'equipo')
+  }));
+
+export const getReporteEquipos = () => api.get('reporte-equipos/');  
+
+export const createEquipo = (data) =>
+  api.post('productos/', { ...data, tipo: 'equipo' });
+
+export const updateEquipo = (id, data) =>
+  api.patch(`productos/${id}/`, data);
+
+export const deleteEquipo = (id) =>
+  api.delete(`productos/${id}/`);
 
 // ── Reactivos ──────────────────────────────────────────────
 export const getReactivos = () => api.get('reactivos/');
